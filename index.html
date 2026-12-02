@@ -1,33 +1,177 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Window & Smart Cutting Calculator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background:#eef2f7; padding:15px; max-width:540px; margin:auto; padding-bottom:30px; }
+
+  h1 { font-size:22px; text-align:center; margin-bottom:15px; color:#1a237e; }
+  
+  .card { background:#fff; border-radius:12px; padding:15px; margin-bottom:12px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  h3 { font-size:18px; color:#333; margin-bottom:12px; border-bottom:2px solid #eee; padding-bottom:5px; }
+
+  .row { display:flex; gap:8px; margin-bottom:10px; }
+  .row input { flex:1; padding:12px; border-radius:8px; border:1px solid #ccc; font-size:16px; width: 100%; outline:none; }
+  
+  button { width:100%; padding:14px; border-radius:8px; border:none; font-size:18px; font-weight:bold; cursor:pointer; margin-bottom:10px; }
+  .btn-add { background:#1a237e; color:#fff; }
+  .btn-img { background:#ff9800; color:#fff; }
+  .btn-wa { background:#25D366; color:#fff; }
+  .btn-clear { background:#ffebee; color:#c62828; }
+  .btn-cutting { background:#8e24aa; color:#fff; font-size:20px; padding:16px; }
+
+  .diary-paper {
+    background-color: #fff;
+    background-image: repeating-linear-gradient(#e0e0e0 0px, #e0e0e0 1px, transparent 1px, transparent 40px);
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .diary-row {
+    display: flex; justify-content: space-between; align-items: center;
+    height: 40px; line-height: 40px; font-size: 20px; font-weight: 600;
+    color: #222; padding: 0 15px; font-family: 'Courier New', Courier, monospace;
+  }
+  .diary-row span:last-child { color: #1a237e; }
+  
+  .section-title {
+    font-size: 16px; font-weight: bold; color: #c62828;
+    background: #ffebee; padding: 8px 15px; border-bottom: 1px solid #ccc;
+  }
+
+  .cutting-page { display: none; margin-top: 10px; }
+  .wood-inputs { display: flex; gap: 10px; margin-bottom: 12px; }
+  .wood-inputs input { width: 33.3%; text-align: center; padding: 12px 5px; font-weight: bold; font-size: 16px; border-radius:8px; border:1px solid #ccc; outline:none; }
+
+  .size-preview {
+    background: #f3e5f5; border: 1px dashed #8e24aa; padding: 10px;
+    border-radius: 8px; font-size: 13px; color: #333; margin-bottom: 12px; line-height: 1.5;
+  }
+
+  .cutting-item {
+    background: #f8f9fa; padding: 12px; border-radius: 8px; margin-bottom: 10px;
+    border-left: 4px solid #2e7d32; border-top: 1px solid #ddd;
+    border-right: 1px solid #ddd; border-bottom: 1px solid #ddd;
+    font-size: 15px; line-height: 1.7;
+  }
+  .badge {
+    display: inline-block; background: #2e7d32; color: #fff;
+    padding: 2px 8px; border-radius: 5px; font-size: 13px; font-weight: bold; margin: 2px;
+  }
+  .badge.adj { background: #e65100; }
+  .badge.extra { background: #1565c0; }
+
+  .waste-zero { color: #2e7d32; font-size: 13px; font-weight: bold; margin-top: 6px; display: block; }
+  .waste-item { color: #c62828; font-size: 13px; font-weight: bold; margin-top: 6px; display: block; }
+  .adj-note { color: #d84315; font-size: 12px; font-weight: bold; margin-top: 4px; display: block; }
+
+  .process-box {
+    background: #fffde7; border-left: 4px solid #fbc02d; border-top: 1px solid #eee;
+    border-right: 1px solid #eee; border-bottom: 1px solid #eee; padding: 12px;
+    border-radius: 8px; font-family: monospace; font-size: 12.5px;
+    white-space: pre-wrap; color: #333; margin-top: 12px; line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+
+<h1>🪟 Window Total Calculator</h1>
+
+<div id="mainPage">
+  <div class="card">
+    <h3>Naya Size Add Karein</h3>
+    <div class="row">
+      <input type="number" id="height" placeholder="Height">
+      <input type="number" id="width" placeholder="Width">
+      <input type="number" id="qty" placeholder="Qty">
+    </div>
+    <button class="btn-add" onclick="addWindow()">➕ Add Karein</button>
+  </div>
+
+  <div id="captureArea">
+    <div class="card" id="windowListSection" style="display:none;">
+      <h3>📝 Total Hisaab / Window List</h3>
+      <div class="diary-paper" id="windowList"></div>
+    </div>
+
+    <div class="card" id="sizeListSection" style="display:none;">
+      <h3>📊 Total Hisaab / Size List</h3>
+      <div class="diary-paper" id="sizeList"></div>
+    </div>
+  </div>
+
+  <div class="card" id="actionSection" style="display:none;">
+    <button class="btn-img" id="downloadBtn" onclick="downloadImage()">📸 Image Banayein (Download)</button>
+    <button class="btn-wa" onclick="sendWhatsApp()">📲 WhatsApp Par Text Bhejein</button>
+    <button class="btn-clear" onclick="clearAll()">🗑️ Sab Clear Karein</button>
+    <button class="btn-cutting" onclick="openCuttingPage()">🪚 Smart Cutting Plan</button>
+  </div>
+</div>
+
+<div id="cuttingPage" class="cutting-page">
+  <div class="card">
+    <h3>🪚 Smart Stock & Wastage Optimizer</h3>
+    
+    <p style="font-size:14px; color:#333; margin-bottom:8px; font-weight:bold;">Available Stock Sizes (Feet mein):</p>
+    
+    <div class="wood-inputs">
+      <input type="number" id="wood1" placeholder="Stock 1 (ft)" value="10">
+      <input type="number" id="wood2" placeholder="Stock 2 (ft)" value="12">
+      <input type="number" id="wood3" placeholder="Stock 3 (ft)">
+    </div>
+
+    <div class="size-preview" id="cuttingSizesPreview"></div>
+
+    <p style="font-size:12.5px; color:#666; margin-bottom:10px;">
+      * 10 ft / 12 ft compare karke kam wastage chunta hai.<br>
+      * Zaroorat padne par ±0.5" (total 1") adjust karke 0 wastage karta hai.<br>
+      * Phir bhi jagah bache toh 18" ke extra pieces add karta hai.
+    </p>
+    
+    <button class="btn-add" onclick="calculateCutting()" style="background:#8e24aa;">📏 Best Cutting Plan Nikaalein</button>
+    <div id="cuttingResult"></div>
+    <button onclick="closeCuttingPage()" style="background:#555; color:#fff; margin-top:15px;">⬅️ Wapas Window Calculator Par Jayein</button>
+  </div>
+</div>
+
 <script>
-  let windows = JSON.parse(localStorage.getItem('windowData') || '[]');
+  let windows = [];
+  try {
+    windows = JSON.parse(localStorage.getItem('windowData') || '[]');
+    if (!Array.isArray(windows)) windows = [];
+  } catch (e) {
+    windows = [];
+  }
 
   function save() {
-    localStorage.setItem('windowData', JSON.stringify(windows));
+    try { localStorage.setItem('windowData', JSON.stringify(windows)); } catch (e) {}
     render();
   }
 
   function addWindow() {
     const height = parseFloat(document.getElementById('height').value);
     const width = parseFloat(document.getElementById('width').value);
-    const qty = parseInt(document.getElementById('qty').value);
+    const qty = parseInt(document.getElementById('qty').value, 10);
 
     if (!height || !width || !qty) {
       alert('Height, Width aur Qty, teeno daalein!');
       return;
     }
 
-    const existingIndex = windows.findIndex(w => w.height === height && w.width === width);
-
-    if (existingIndex !== -1) {
-      windows[existingIndex].qty += qty;
+    const idx = windows.findIndex(w => w.height === height && w.width === width);
+    if (idx !== -1) {
+      windows[idx].qty += qty;
     } else {
-      windows.push({ height, width, qty });
+      windows.push({ height: height, width: width, qty: qty });
     }
 
     document.getElementById('height').value = '';
     document.getElementById('width').value = '';
     document.getElementById('qty').value = '';
-
     save();
   }
 
@@ -41,85 +185,72 @@
   function downloadImage() {
     const captureArea = document.getElementById('captureArea');
     const btn = document.getElementById('downloadBtn');
+    if (!window.html2canvas) return alert('Image library load nahi hui.');
     btn.innerHTML = "⏳ Image ban rahi hai...";
     btn.disabled = true;
-    setTimeout(() => {
-      html2canvas(captureArea, { backgroundColor: "#eef2f7", scale: 2 }).then(canvas => {
-        const image = canvas.toDataURL("image/jpeg", 0.9);
-        const link = document.createElement('a');
-        link.download = 'Window-Hisaab.jpg';
-        link.href = image;
-        link.click();
-        btn.innerHTML = "📸 Image Banayein (Download)";
-        btn.disabled = false;
-      });
-    }, 100);
+    html2canvas(captureArea, { backgroundColor: "#eef2f7", scale: 2 }).then(canvas => {
+      const link = document.createElement('a');
+      link.download = 'Window-Hisaab.jpg';
+      link.href = canvas.toDataURL("image/jpeg", 0.9);
+      link.click();
+      btn.innerHTML = "📸 Image Banayein (Download)";
+      btn.disabled = false;
+    }).catch(() => {
+      btn.innerHTML = "📸 Image Banayein (Download)";
+      btn.disabled = false;
+    });
   }
 
   function sendWhatsApp() {
     if (windows.length === 0) return alert('Koi hisaab nahi hai bhejne ke liye!');
     let msg = "🪟 *Window Total Hisaab*\n\n*Window List:*\n";
-    windows.forEach(w => msg += `${w.height} - ${w.width} = ${w.qty}\n`);
-    msg += `\n*Total Size List:*\n`;
+    windows.forEach(w => { msg += `${w.height} - ${w.width} = ${w.qty}\n`; });
     let heightTotals = {}, widthTotals = {};
     windows.forEach(w => {
-      if (!heightTotals[w.height]) heightTotals[w.height] = 0;
-      heightTotals[w.height] += (w.qty * 2);
+      heightTotals[w.height] = (heightTotals[w.height] || 0) + (w.qty * 2);
       let wPlus1 = w.width + 1;
-      if (!widthTotals[wPlus1]) widthTotals[wPlus1] = 0;
-      widthTotals[wPlus1] += (w.qty * 2);
+      widthTotals[wPlus1] = (widthTotals[wPlus1] || 0) + (w.qty * 2);
     });
-    msg += `*Heights:*\n`;
+    msg += "\n*Heights:*\n";
     for (let h in heightTotals) msg += `${h} = ${heightTotals[h]}\n`;
-    msg += `\n*Widths (+1 inch):*\n`;
+    msg += "\n*Widths (+1 inch):*\n";
     for (let w in widthTotals) msg += `${w} = ${widthTotals[w]}\n`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    window.open("https://wa.me/?text=" + encodeURIComponent(msg), '_blank');
   }
 
   function render() {
-    const windowListSection = document.getElementById('windowListSection');
-    const sizeListSection = document.getElementById('sizeListSection');
-    const actionSection = document.getElementById('actionSection');
-    const windowListDiv = document.getElementById('windowList');
-    const sizeListDiv = document.getElementById('sizeList');
+    const winSec = document.getElementById('windowListSection');
+    const sizeSec = document.getElementById('sizeListSection');
+    const actSec = document.getElementById('actionSection');
 
-    if (windows.length === 0) {
-      windowListSection.style.display = 'none';
-      sizeListSection.style.display = 'none';
-      actionSection.style.display = 'none';
+    if (!windows || windows.length === 0) {
+      winSec.style.display = 'none';
+      sizeSec.style.display = 'none';
+      actSec.style.display = 'none';
       return;
     }
 
-    windowListSection.style.display = 'block';
-    sizeListSection.style.display = 'block';
-    actionSection.style.display = 'block';
+    winSec.style.display = 'block';
+    sizeSec.style.display = 'block';
+    actSec.style.display = 'block';
 
-    let windowHtml = '';
-    windows.forEach(w => {
-      windowHtml += `<div class="diary-row"><span>${w.height} - ${w.width}</span><span>= ${w.qty}</span></div>`;
-    });
-    windowListDiv.innerHTML = windowHtml;
-
+    let winHtml = '';
     let heightTotals = {}, widthTotals = {};
     windows.forEach(w => {
-      if (!heightTotals[w.height]) heightTotals[w.height] = 0;
-      heightTotals[w.height] += (w.qty * 2);
+      winHtml += `<div class="diary-row"><span>${w.height} - ${w.width}</span><span>= ${w.qty}</span></div>`;
+      heightTotals[w.height] = (heightTotals[w.height] || 0) + (w.qty * 2);
       let wPlus1 = w.width + 1;
-      if (!widthTotals[wPlus1]) widthTotals[wPlus1] = 0;
-      widthTotals[wPlus1] += (w.qty * 2);
+      widthTotals[wPlus1] = (widthTotals[wPlus1] || 0) + (w.qty * 2);
     });
+    document.getElementById('windowList').innerHTML = winHtml;
 
-    let sizeHtml = '';
-    sizeHtml += `<div class="section-title">📏 Heights (x2)</div>`;
+    let sizeHtml = `<div class="section-title">📏 Heights (x2)</div>`;
     for (let h in heightTotals) sizeHtml += `<div class="diary-row"><span>${h}</span><span>= ${heightTotals[h]}</span></div>`;
     sizeHtml += `<div class="section-title">📐 Widths (+1 inch, x2)</div>`;
     for (let w in widthTotals) sizeHtml += `<div class="diary-row"><span>${w}</span><span>= ${widthTotals[w]}</span></div>`;
-    sizeListDiv.innerHTML = sizeHtml;
+    document.getElementById('sizeList').innerHTML = sizeHtml;
   }
 
-  // ==========================================
-  // FIXED SMART ZERO-WASTAGE CUTTING ENGINE
-  // ==========================================
   function getAllCuttingSizes() {
     let list = [];
     windows.forEach(w => {
@@ -128,21 +259,17 @@
         list.push(Number(w.width + 1));
       }
     });
-    return list;
+    return list.sort((a, b) => b - a);
   }
 
   function openCuttingPage() {
     document.getElementById('mainPage').style.display = 'none';
     document.getElementById('cuttingPage').style.display = 'block';
     document.getElementById('cuttingResult').innerHTML = '';
-
-    let allSizes = getAllCuttingSizes().sort((a, b) => b - a);
-    let previewEl = document.getElementById('cuttingSizesPreview');
-    if (allSizes.length === 0) {
-      previewEl.innerHTML = "<strong>Cutting List:</strong> Koi window size nahi mila.";
-    } else {
-      previewEl.innerHTML = `<strong>Total Cutting Pieces (${allSizes.length}):</strong> [${allSizes.join(', ')}] inch`;
-    }
+    const allSizes = getAllCuttingSizes();
+    document.getElementById('cuttingSizesPreview').innerHTML = allSizes.length
+      ? `<strong>Total Cutting Pieces (${allSizes.length}):</strong> [${allSizes.join(', ')}] inch`
+      : `<strong>Cutting List:</strong> Koi window size nahi mila.`;
   }
 
   function closeCuttingPage() {
@@ -150,198 +277,146 @@
     document.getElementById('mainPage').style.display = 'block';
   }
 
-  // Target ke sabse kareeb subset nikalne ka fast DP/Memoized function
-  function findBestSubset(arr, target) {
-    let bestSum = -1;
-    let bestSubset = [];
-    const limit = Math.floor(target * 10);
-    const memo = new Set();
+  // Fast subset picker
+  function pickSubset(arr, target) {
+    let best = [];
+    let bestSum = 0;
+    let steps = 0;
 
-    function dfs(index, currentSum, currentList) {
-      if (currentSum > target + 1e-6) return;
-      if (currentSum > bestSum + 1e-6) {
-        bestSum = currentSum;
-        bestSubset = [...currentList];
+    function search(idx, sum, chosen) {
+      if (steps++ > 4000) return;
+      if (sum <= target && sum > bestSum) {
+        bestSum = sum;
+        best = chosen.slice();
       }
-      if (Math.abs(bestSum - target) < 1e-6 || index >= arr.length) return;
+      if (bestSum === target || idx >= arr.length) return;
 
-      const key = `${index}|${Math.round(currentSum * 100)}`;
-      if (memo.has(key)) return;
-      memo.add(key);
-
-      // Include current piece
-      if (currentSum + arr[index] <= target + 1e-6) {
-        currentList.push(arr[index]);
-        dfs(index + 1, Number((currentSum + arr[index]).toFixed(4)), currentList);
-        currentList.pop();
+      if (sum + arr[idx] <= target) {
+        chosen.push(arr[idx]);
+        search(idx + 1, Number((sum + arr[idx]).toFixed(4)), chosen);
+        chosen.pop();
       }
-
-      // Exclude current piece
-      dfs(index + 1, currentSum, currentList);
+      search(idx + 1, sum, chosen);
     }
 
-    dfs(0, 0, []);
-    return bestSubset;
-  }
-
-  function evaluateStockOption(ft, remaining, allowExtra18 = true) {
-    const capacity = ft * 12;
-    // Pehle exact ya +/- 0.5" tolerance ke saath best subset dhoondein
-    let combo = findBestSubset(remaining, capacity + 0.5);
-    let sum = combo.reduce((a, b) => a + b, 0);
-    let diff = Number((capacity - sum).toFixed(2));
-
-    let adjustedCombo = [...combo];
-    let adjNotes = [];
-    let extra18Count = 0;
-
-    // 1. Agar diff -0.5 se +0.5 ke beech hai toh +/- 0.5" adjust karke 0 waste karein
-    if (diff !== 0 && Math.abs(diff) <= 0.5 && adjustedCombo.length > 0) {
-      let oldVal = adjustedCombo[0];
-      adjustedCombo[0] = Number((oldVal + diff).toFixed(2));
-      adjNotes.push(`Piece ${oldVal}" ko ${adjustedCombo[0]}" adjust kiya (${diff > 0 ? '+' : ''}${diff}")`);
-      diff = 0;
-    }
-
-    // 2. Agar wastage >= 17.5" hai toh 18" ke extra pieces add karein
-    let finalWastage = diff;
-    if (allowExtra18 && finalWastage >= 17.5) {
-      while (finalWastage >= 17.5) {
-        if (finalWastage >= 18) {
-          adjustedCombo.push(18);
-          finalWastage = Number((finalWastage - 18).toFixed(2));
-          extra18Count++;
-        } else {
-          adjustedCombo.push(17.5);
-          finalWastage = 0;
-          extra18Count++;
-          adjNotes.push(`Extra 18" ko 0.5" kam karke 17.5" kiya`);
-        }
-      }
-    }
-
-    // 3. Agar abhi bhi thoda sa wastage (0 < waste <= 0.5) bacha hai toh ek piece mein adjust karein
-    if (finalWastage > 0 && finalWastage <= 0.5 && adjustedCombo.length > 0) {
-      let oldVal = adjustedCombo[adjustedCombo.length - 1];
-      adjustedCombo[adjustedCombo.length - 1] = Number((oldVal + finalWastage).toFixed(2));
-      adjNotes.push(`Piece ${oldVal}" ko ${adjustedCombo[adjustedCombo.length - 1]}" (+${finalWastage}") kiya`);
-      finalWastage = 0;
-    }
-
-    finalWastage = Number(finalWastage.toFixed(2));
-
-    return {
-      ft: ft,
-      capacity: capacity,
-      originalCombo: combo,
-      finalCombo: adjustedCombo,
-      wastage: finalWastage,
-      adjNote: adjNotes.join(' | '),
-      extra18: extra18Count
-    };
+    search(0, 0, []);
+    return best;
   }
 
   function calculateCutting() {
     let stocksFt = [];
-    [1, 2, 3].forEach(num => {
-      let val = parseFloat(document.getElementById('wood' + num).value);
-      if (!isNaN(val) && val > 0 && !stocksFt.includes(val)) stocksFt.push(val);
+    ['wood1', 'wood2', 'wood3'].forEach(id => {
+      let val = parseFloat(document.getElementById(id).value);
+      if (!isNaN(val) && val > 0 && stocksFt.indexOf(val) === -1) stocksFt.push(val);
     });
 
-    if (stocksFt.length === 0) {
-      alert("Kam se kam 1 stock size (feet mein) daalein!");
-      return;
-    }
+    if (stocksFt.length === 0) return alert("Kam se kam 1 stock size (feet mein) daalein!");
 
-    let sizes = getAllCuttingSizes();
-    if (sizes.length === 0) {
-      alert("Pehle Window Calculator mein size add karein!");
-      return;
-    }
+    let remaining = getAllCuttingSizes();
+    if (remaining.length === 0) return alert("Pehle Window Calculator mein size add karein!");
 
-    document.getElementById('calcBtn').style.display = 'none';
-    document.getElementById('loadingMsg').style.display = 'block';
-    document.getElementById('cuttingResult').innerHTML = '';
+    let logs = [];
+    logs.push(`1. Stock (ft): [${stocksFt.join(', ')}] -> Inches: [${stocksFt.map(f => f * 12).join(', ')}]`);
+    logs.push(`2. Sizes (bade se chote): [${remaining.join(', ')}]`);
 
-    setTimeout(() => {
-      let logs = [];
-      logs.push(`1. Stock (Feet): [${stocksFt.join(', ')}] -> Inches: [${stocksFt.map(f => f * 12).join(', ')}]`);
+    let bars = [];
+    let barNo = 1;
 
-      sizes.sort((a, b) => b - a);
-      logs.push(`2. Sizes sorted (Bade se chote): [${sizes.join(', ')}]`);
+    while (remaining.length > 0 && barNo <= 100) {
+      logs.push(`\n--- Bar #${barNo} ---`);
+      let bestOption = null;
 
-      let remaining = [...sizes];
-      let barsUsed = [];
-      let barNum = 1;
+      for (let i = 0; i < stocksFt.length; i++) {
+        let ft = stocksFt[i];
+        let cap = ft * 12;
+        let combo = pickSubset(remaining, cap + 0.5);
+        let sum = combo.reduce((a, b) => a + b, 0);
+        let diff = Number((cap - sum).toFixed(2));
 
-      while (remaining.length > 0) {
-        logs.push(`\n--- Bar #${barNum} ke liye best stock & combination ---`);
-        let bestOption = null;
+        let finalCombo = combo.slice();
+        let notes = [];
+        let extra18 = 0;
 
-        for (let ft of stocksFt) {
-          let option = evaluateStockOption(ft, remaining, true);
-          let rawSum = option.originalCombo.reduce((a, b) => a + b, 0);
+        // +/- 0.5" adjustment (1 inch range)
+        if (diff !== 0 && Math.abs(diff) <= 0.5 && finalCombo.length > 0) {
+          let oldVal = finalCombo[0];
+          finalCombo[0] = Number((oldVal + diff).toFixed(2));
+          notes.push(`${oldVal}" -> ${finalCombo[0]}" (${diff > 0 ? '+' : ''}${diff}")`);
+          diff = 0;
+        }
 
-          logs.push(
-            `   > ${ft} ft (${option.capacity}"): [${option.originalCombo.join(', ')}] | Sum: ${rawSum}" | Waste: ${option.wastage}"${option.extra18 > 0 ? ` (+${option.extra18}x 18")` : ''}`
-          );
-
-          // Sabse kam wastage wale ko chunein; wastage barabar ho toh kam feet (10ft < 12ft) ya zyada pieces wale ko chunein
-          if (
-            !bestOption ||
-            option.wastage < bestOption.wastage - 1e-6 ||
-            (Math.abs(option.wastage - bestOption.wastage) < 1e-6 && option.ft < bestOption.ft) ||
-            (Math.abs(option.wastage - bestOption.wastage) < 1e-6 && option.ft === bestOption.ft && option.originalCombo.length > bestOption.originalCombo.length)
-          ) {
-            bestOption = option;
+        // Extra 18" pieces if >= 17.5" left
+        let waste = diff;
+        while (waste >= 17.5) {
+          if (waste >= 18) {
+            finalCombo.push(18);
+            waste = Number((waste - 18).toFixed(2));
+            extra18++;
+          } else {
+            finalCombo.push(17.5);
+            waste = 0;
+            extra18++;
+            notes.push(`Extra 18" -> 17.5"`);
           }
         }
 
-        logs.push(`   ✅ Chuna gaya: ${bestOption.ft} ft (Final Waste: ${bestOption.wastage}")`);
-        if (bestOption.adjNote) logs.push(`   🔧 Adjust/Extra: ${bestOption.adjNote}`);
+        waste = Number(waste.toFixed(2));
+        logs.push(`   > ${ft} ft (${cap}"): [${combo.join(', ')}] | Sum: ${sum}" | Waste: ${waste}"${extra18 ? ` (+${extra18}x 18")` : ''}`);
 
-        barsUsed.push(bestOption);
-
-        for (let usedItem of bestOption.originalCombo) {
-          let idx = remaining.indexOf(usedItem);
-          if (idx > -1) remaining.splice(idx, 1);
+        if (
+          !bestOption ||
+          waste < bestOption.waste ||
+          (waste === bestOption.waste && ft < bestOption.ft) ||
+          (waste === bestOption.waste && ft === bestOption.ft && combo.length > bestOption.combo.length)
+        ) {
+          bestOption = {
+            ft: ft,
+            cap: cap,
+            combo: combo,
+            finalCombo: finalCombo,
+            waste: waste,
+            extra18: extra18,
+            note: notes.join(' | ')
+          };
         }
-        barNum++;
       }
 
-      let html = `<h4 style="color:#1a237e; margin-bottom:10px;">📋 Final Cutting Plan</h4>`;
-      barsUsed.forEach((bar, index) => {
-        let badgesHtml = bar.finalCombo.map((p, i) => {
-          if (i >= bar.originalCombo.length) {
-            return `<span class="badge extra">${p}" (Extra 18)</span>`;
-          } else if (p !== bar.originalCombo[i]) {
-            return `<span class="badge adj">${p}" (Was ${bar.originalCombo[i]}")</span>`;
-          }
-          return `<span class="badge">${p}"</span>`;
-        }).join(" ");
+      logs.push(`   ✅ Selected: ${bestOption.ft} ft (Waste: ${bestOption.waste}")`);
+      bars.push(bestOption);
 
-        let wasteText = bar.wastage === 0
-          ? `<span class="waste-zero">✅ Wastage: 0 inch (Zero Wastage)</span>`
-          : `<span class="waste-item">⚠️ Wastage: ${bar.wastage} inch</span>`;
-
-        html += `
-          <div class="cutting-item">
-            <div style="color:#8e24aa; font-weight:bold; margin-bottom:5px;">Bar #${index + 1} — ${bar.ft} Feet (${bar.capacity}")</div>
-            <div>${badgesHtml}</div>
-            ${wasteText}
-            ${bar.adjNote ? `<span class="adj-note">* ${bar.adjNote}</span>` : ''}
-          </div>
-        `;
+      bestOption.combo.forEach(used => {
+        let pos = remaining.indexOf(used);
+        if (pos !== -1) remaining.splice(pos, 1);
       });
+      barNo++;
+    }
 
-      html += `<h4 style="color:#d84315; margin-top:15px; margin-bottom:6px;">🧠 Thinking Process (Code Logic)</h4>`;
-      html += `<div class="process-box">${logs.join('\n')}</div>`;
+    let out = `<h4 style="color:#1a237e; margin-bottom:10px;">📋 Final Cutting Plan</h4>`;
+    bars.forEach((b, idx) => {
+      let pills = b.finalCombo.map((val, k) => {
+        if (k >= b.combo.length) return `<span class="badge extra">${val}" (Extra 18)</span>`;
+        if (val !== b.combo[k]) return `<span class="badge adj">${val}" (Was ${b.combo[k]}")</span>`;
+        return `<span class="badge">${val}"</span>`;
+      }).join(' ');
 
-      document.getElementById('calcBtn').style.display = 'block';
-      document.getElementById('loadingMsg').style.display = 'none';
-      document.getElementById('cuttingResult').innerHTML = html;
-    }, 100);
+      let wasteLine = b.waste === 0
+        ? `<span class="waste-zero">✅ Wastage: 0 inch</span>`
+        : `<span class="waste-item">⚠️ Wastage: ${b.waste} inch</span>`;
+
+      out += `<div class="cutting-item">
+        <div style="color:#8e24aa; font-weight:bold; margin-bottom:5px;">Bar #${idx + 1} — ${b.ft} Feet (${b.cap}")</div>
+        <div>${pills}</div>
+        ${wasteLine}
+        ${b.note ? `<span class="adj-note">* ${b.note}</span>` : ''}
+      </div>`;
+    });
+
+    out += `<h4 style="color:#d84315; margin-top:15px; margin-bottom:6px;">🧠 Thinking Process</h4>`;
+    out += `<div class="process-box">${logs.join('\n')}</div>`;
+    document.getElementById('cuttingResult').innerHTML = out;
   }
 
   render();
 </script>
+</body>
+</html>
